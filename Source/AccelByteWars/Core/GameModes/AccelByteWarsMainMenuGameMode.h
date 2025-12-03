@@ -32,6 +32,7 @@ public:
 	virtual void InitGameState() override;
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
+	virtual APlayerController* Login(UPlayer* NewPlayer, ENetRole InRemoteRole, const FString& Portal, const FString& Options, const FUniqueNetIdRepl& UniqueId, FString& ErrorMessage) override;
 
 	UFUNCTION(BlueprintCallable)
 	void CreateLocalGameSetup(const FString& CodeName, const int32 LocalPlayerNum);

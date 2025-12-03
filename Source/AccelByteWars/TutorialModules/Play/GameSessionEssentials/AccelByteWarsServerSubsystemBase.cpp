@@ -5,6 +5,7 @@
 
 #include "AccelByteWarsServerSubsystemBase.h"
 
+#include "AccelByteEACPolicyInstance.h"
 #include "GameSessionEssentialsLog.h"
 #include "OnlineSubsystemUtils.h"
 #include "OnlineSubsystemAccelByteTypes.h"
@@ -98,6 +99,10 @@ void UAccelByteWarsServerSubsystemBase::OnServerSessionReceived(FName SessionNam
 		const FString CmdArgs = FCommandLine::Get();
 		const bool bShutdownOnLastLogout = !CmdArgs.Contains(TEXT("-NoImmediateShutdown"));
 		MainMenuGameMode->SetImmediatelyShutdownWhenEmpty(bShutdownOnLastLogout);
+
+		// Begin Session on DS
+		UAccelByteEACPolicyInstance* EACPolicy = GetGameInstance()->GetSubsystem<UAccelByteEACPolicyInstance>();
+		EACPolicy->BeginSession();
 	}
 }
 // @@@SNIPEND

@@ -94,5 +94,8 @@ public class AccelByteWars : ModuleRules
 				"OnlineSubsystemGooglePlay"
 			});
 		}
+		
+		// EAC
+		PrivateDependencyModuleNames.Add("AccelByteEACPolicy");
 	}
 }

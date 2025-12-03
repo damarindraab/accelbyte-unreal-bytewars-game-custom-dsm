@@ -1,0 +1,29 @@
+{
+    "FileVersion": 1,
+    "Version": 1,
+    "VersionName": "1.0.0",
+    "FriendlyName": "AccelByte Unreal Engine SDK Customization",
+    "Description": "Codegen AccelByte SDK Customization for Unreal Engine",
+    "Category": "Online Platform",
+    "CreatedBy": "Accelbyte Inc",
+    "CreatedByUrl": "https://accelbyte.io/",
+    "DocsUrl": "https://docs.accelbyte.io/gaming-services/services/extend/service-extension/using-extend-codegen-cli-to-generate-unreal-sdk-plugin-for-extend-service-extension",
+    "MarketplaceUrl": "",
+    "SupportUrl": "",
+    "CanContainContent": false,
+    "IsBetaVersion": false,
+    "Installed": false,
+    "Modules": [
+        {
+            "Name": "AccelByteUe4SdkCustomization",
+            "Type": "Runtime",
+            "LoadingPhase": "Default"
+        }
+    ],
+    "Plugins": [
+        {
+            "Name": "AccelByteUe4Sdk",
+            "Enabled": true
+        }
+    ]
+}

@@ -55,5 +55,17 @@ public:
 protected:
 	UFUNCTION(Server, Reliable)
 	void ServerInstructInstaKillPlayer(const TArray<APlayerState*>& PlayerStates);
-#pragma endregion 
+#pragma endregion
+
+	virtual void BeginPlay() override;
+	UFUNCTION(Client, Reliable)
+	void OnGotEACMessageFromServer(const TArray<uint8>& Data);
+	UFUNCTION(Server, Reliable)
+	void OnGotEACMessageFromClient(const TArray<uint8>& Data);
+	UFUNCTION(Client, Reliable)
+	void OnGotEACMessageFromPeer(const TArray<uint8>& Data);
+	UFUNCTION(Exec)
+	void SimulateAdminViolation();
+	UFUNCTION(Server, Reliable)
+	void OnSimulateAdminViolation();
 };

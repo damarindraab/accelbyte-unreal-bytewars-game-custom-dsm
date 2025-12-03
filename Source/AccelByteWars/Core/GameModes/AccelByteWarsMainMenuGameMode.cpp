@@ -5,6 +5,7 @@
 
 #include "Core/GameModes/AccelByteWarsMainMenuGameMode.h"
 
+#include "AccelByteEACPolicyInstance.h"
 #include "Core/UI/Components/Prompt/PromptSubsystem.h"
 #include "Core/UI/MainMenu/MatchLobby/MatchLobbyWidget.h"
 #include "GameFramework/PlayerState.h"
@@ -182,6 +183,22 @@ void AAccelByteWarsMainMenuGameMode::Tick(float DeltaSeconds)
 		}
 	}
 #pragma endregion 
+}
+
+APlayerController* AAccelByteWarsMainMenuGameMode::Login(UPlayer* NewPlayer, ENetRole InRemoteRole, const FString& Portal, const FString& Options,
+	const FUniqueNetIdRepl& UniqueId, FString& ErrorMessage)
+{
+	APlayerController* Result = Super::Login(NewPlayer, InRemoteRole, Portal, Options, UniqueId, ErrorMessage);
+	
+	FString ProductId = UGameplayStatics::ParseOption(Options, TEXT("EOS_PUID"));
+
+	UAccelByteEACPolicyInstance* EACPolicy = GetGameInstance()->GetSubsystem<UAccelByteEACPolicyInstance>();
+	if(Result->GetPlayerState<APlayerState>() && Result->GetPlayerState<APlayerState>()->GetUniqueId().IsValid())
+	{
+		EACPolicy->RegisterClient(Result->GetPlayerState<APlayerState>()->GetUniqueId(), ProductId, Result);
+	}
+	
+	return Result;
 }
 
 void AAccelByteWarsMainMenuGameMode::CreateLocalGameSetup(const FString& CodeName, const int32 LocalPlayerNum)

@@ -4,7 +4,9 @@
 
 #include "Core/Player/AccelByteWarsPlayerController.h"
 
+#include "AccelByteEACPolicyInstance.h"
 #include "AccelByteWarsPlayerState.h"
+#include "OnlineSubsystemUtils.h"
 #include "Core/GameModes/AccelByteWarsInGameGameMode.h"
 #include "Core/GameStates/AccelByteWarsMainMenuGameState.h"
 #include "Core/System/AccelByteWarsGameInstance.h"
@@ -87,12 +89,30 @@ void AAccelByteWarsPlayerController::DelayedClientTravel(const FString& Url, con
 		UE_LOG(LogPlayerController, Warning, TEXT("GameInstance is not (derived from) UAccelByteWarsGameInstance."));
 	}
 
+	if (!IsRunningDedicatedServer())
+	{
+		// Begin session right before travel, should be in grace period between DS Begin Session
+		UAccelByteEACPolicyInstance* EACPolicy = GetGameInstance()->GetSubsystem<UAccelByteEACPolicyInstance>();
+		EACPolicy->BeginSession();
+	}
+	
+	IOnlineSubsystem* EOSSub = Online::GetSubsystem(GetWorld(), EOS_SUBSYSTEM);
+	IOnlineIdentityPtr EOSIdentity = EOSSub->GetIdentityInterface();
+	FString NewUrl = Url;
+	if(EOSIdentity->GetUniquePlayerId(0).IsValid())
+	{
+		FString EOSUserId = EOSIdentity->GetUniquePlayerId(0)->ToString();
+		FString AccountId, ProductId;
+		EOSUserId.Split(TEXT("|"), &AccountId, &ProductId);
+		NewUrl = FString::Printf(TEXT("%s?EOS_PUID=%s"), *Url, *ProductId);
+	}
+
 	FTimerHandle TimerHandle;
 	GetWorldTimerManager().SetTimer(
 		TimerHandle,
-		FTimerDelegate::CreateWeakLambda(this, [this, Url, TravelType]()
+		FTimerDelegate::CreateWeakLambda(this, [this, NewUrl, TravelType]()
 		{
-			ClientTravel(Url, TravelType);
+			ClientTravel(NewUrl, TravelType);
 		}),
 		3.0f,
 		false,
@@ -119,4 +139,79 @@ void AAccelByteWarsPlayerController::ServerInstructInstaKillPlayer_Implementatio
 	}
 
 	InGameGameMode->InstaKillPlayers(PlayerStates);
+}
+
+void AAccelByteWarsPlayerController::BeginPlay()
+{
+	Super::BeginPlay();
+
+	UAccelByteEACPolicyInstance* EACPolicy = GetGameInstance()->GetSubsystem<UAccelByteEACPolicyInstance>();
+	if(!IsRunningDedicatedServer())
+	{
+		if(EACPolicy)
+		{
+			UE_LOG(LogTemp, Log, TEXT("ABTEST: Registering EACPolicy->OnMessageToServer and EACPolicy->OnMessageToPeer"))
+			EACPolicy->OnMessageToServer.AddWeakLambda(this, [this](const TArray<uint8>& MessageData){
+				OnGotEACMessageFromClient(MessageData);
+			});
+			EACPolicy->OnMessageToPeer.AddWeakLambda(this, [this](APlayerController* PlayerController, const TArray<uint8>& MessageData)
+			{
+				OnGotEACMessageFromPeer(MessageData);
+			});
+		}
+	}
+	else
+	{
+		UE_LOG(LogTemp, Log, TEXT("ABTEST: Registering EACPolicy->OnMessageToClient"))
+		EACPolicy->OnMessageToClient.AddWeakLambda(this, [this](APlayerController* PlayerController, const TArray<uint8>& MessageData)
+		{
+			OnGotEACMessageFromServer(MessageData);
+		});
+	}
+}
+
+void AAccelByteWarsPlayerController::SimulateAdminViolation()
+{
+	OnSimulateAdminViolation();
+	UE_LOG(LogTemp, Log, TEXT("ABTEST: AAccelByteWarsPlayerController::SimulateAdminViolation"))
+}
+
+void AAccelByteWarsPlayerController::OnSimulateAdminViolation_Implementation()
+{
+	UAccelByteEACPolicyInstance* EACPolicy = GetGameInstance()->GetSubsystem<UAccelByteEACPolicyInstance>();
+	EACPolicy->SimulateAdminViolation();
+	UE_LOG(LogTemp, Log, TEXT("ABTEST: AAccelByteWarsPlayerController::OnSimulateAdminViolation_Implementation"))
+}
+
+void AAccelByteWarsPlayerController::OnGotEACMessageFromServer_Implementation(const TArray<uint8>& Data)
+{
+	UAccelByteEACPolicyInstance* EACPolicy = GetGameInstance()->GetSubsystem<UAccelByteEACPolicyInstance>();
+	if(EACPolicy)
+	{
+		EACPolicy->ReceiveMessageFromServer(Data);
+	}
+}
+
+void AAccelByteWarsPlayerController::OnGotEACMessageFromClient_Implementation(const TArray<uint8>& Data)
+{
+	UAccelByteEACPolicyInstance* EACPolicy = GetGameInstance()->GetSubsystem<UAccelByteEACPolicyInstance>();
+	if(EACPolicy)
+	{
+		if(GetPlayerState<APlayerState>() && GetPlayerState<APlayerState>()->GetUniqueId().IsValid())
+		{
+			EACPolicy->ReceiveMessageFromClient(GetPlayerState<APlayerState>()->GetUniqueId(), Data);
+		}
+	}
+}
+
+void AAccelByteWarsPlayerController::OnGotEACMessageFromPeer_Implementation(const TArray<uint8>& Data)
+{
+	UAccelByteEACPolicyInstance* EACPolicy = GetGameInstance()->GetSubsystem<UAccelByteEACPolicyInstance>();
+	if(EACPolicy)
+	{
+		if(GetPlayerState<APlayerState>() && GetPlayerState<APlayerState>()->GetUniqueId().IsValid())
+		{
+			EACPolicy->ReceiveMessageFromPeer(GetPlayerState<APlayerState>()->GetUniqueId(), Data);
+		}
+	}
 }

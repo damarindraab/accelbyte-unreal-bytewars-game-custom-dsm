@@ -6,6 +6,7 @@
 
 #include <algorithm>
 
+#include "AccelByteEACPolicyInstance.h"
 #include "Core/Player/AccelByteWarsPlayerPawn.h"
 #include "Core/Components/AccelByteWarsGameplayObjectComponent.h"
 #include "Core/Player/AccelByteWarsBotController.h"
@@ -20,6 +21,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetMathLibrary.h"
 #include "Core/Player/AccelByteWarsAttributeSet.h"
+#include "Core/Player/AccelByteWarsPlayerController.h"
 
 #define NULLPTR_CHECK(Object) \
 	if (!Object)              \
@@ -102,6 +104,9 @@ void AAccelByteWarsInGameGameMode::EndPlay(const EEndPlayReason::Type EndPlayRea
 		TEXT("Game ending unexpectedly. Current status: %s, EndPlayReason: %s"),
 		*UEnum::GetValueAsString(ABInGameGameState->GameStatus),
 		*UEnum::GetValueAsString(EndPlayReason));
+	
+	UAccelByteEACPolicyInstance* EACPolicy = GetGameInstance()->GetSubsystem<UAccelByteEACPolicyInstance>();
+	EACPolicy->EndSession();
 }
 
 // @@@SNIPSTART AccelByteWarsInGameGameMode.cpp-Tick
@@ -273,6 +278,12 @@ void AAccelByteWarsInGameGameMode::Logout(AController* Exiting)
 				GAMEMODE_LOG(Log, TEXT("Transitioning to AWAITING_PLAYERS_MID_GAME due to insufficient players"));
 			}
 		}
+	}
+	
+	UAccelByteEACPolicyInstance* EACPolicy = GetGameInstance()->GetSubsystem<UAccelByteEACPolicyInstance>();
+	if(Exiting->GetPlayerState<APlayerState>() && Exiting->GetPlayerState<APlayerState>()->GetUniqueId().IsValid())
+	{
+		EACPolicy->UnregisterClient(Exiting->GetPlayerState<APlayerState>()->GetUniqueId().GetV1()->AsShared());
 	}
 }
 
@@ -1363,4 +1374,5 @@ void AAccelByteWarsInGameGameMode::ModifyGameBoundExtendModifier(const float New
 	ABInGameGameState->MaxGameBoundExtend = { ABInGameGameState->MaxGameBound.X + NewHalfWidth, ABInGameGameState->MaxGameBound.Y + NewHalfHeight };
 	ABInGameGameState->MinGameBoundExtend = { ABInGameGameState->MinGameBound.X - NewHalfWidth, ABInGameGameState->MinGameBound.Y - NewHalfHeight };
 }
+
 #pragma endregion
