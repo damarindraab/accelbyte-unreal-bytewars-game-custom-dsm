@@ -57,6 +57,7 @@ void AAccelByteWarsMainMenuGameMode::BeginPlay()
 	if (IsServer())
 	{
 		ABMainMenuGameState->LobbyCountdown = ABMainMenuGameState->GameSetup.StartGameCountdown;
+		ABMainMenuGameState->bPersistentServer = bPersistentServer;
 	}
 
 	// Assign on-register server complete events.
@@ -138,7 +139,7 @@ void AAccelByteWarsMainMenuGameMode::Tick(float DeltaSeconds)
 			}
 			break;
 		case ELobbyStatus::LOBBY_COUNTDOWN_STARTED:
-			if (ABMainMenuGameState->GameSetup.StartGameCountdown != INDEX_NONE)
+			if (!bPersistentServer && ABMainMenuGameState->GameSetup.StartGameCountdown != INDEX_NONE)
 			{
 				if (ABMainMenuGameState->LobbyCountdown <= 0)
 				{
@@ -159,7 +160,7 @@ void AAccelByteWarsMainMenuGameMode::Tick(float DeltaSeconds)
 			break;
 		case ELobbyStatus::NOT_ENOUGH_PLAYER:
 			// DS shutdown countdown in case all player disconnected / no player present when session already created
-			if (IsRunningDedicatedServer())
+			if (IsRunningDedicatedServer() && !bPersistentServer)
 			{
 				if (!ABMainMenuGameState->PlayerArray.IsEmpty())
 				{
@@ -177,6 +178,11 @@ void AAccelByteWarsMainMenuGameMode::Tick(float DeltaSeconds)
 						ABMainMenuGameState->ReduceLobbyShutdownCountdown(DeltaSeconds);
 					}
 				}
+			}
+			else if (IsRunningDedicatedServer() && bPersistentServer && !ABMainMenuGameState->PlayerArray.IsEmpty())
+			{
+				ABMainMenuGameState->LobbyStatus = ELobbyStatus::IDLE;
+				ABMainMenuGameState->ResetLobbyShutdownCountdown();
 			}
 			break;
 		}

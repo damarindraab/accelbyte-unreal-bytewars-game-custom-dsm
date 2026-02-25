@@ -11,6 +11,8 @@
 #include "OnlineSessionSettingsAccelByte.h"
 #include "Core/AccelByteWebSocketErrorTypes.h"
 #include "Core/Player/AccelByteWarsPlayerController.h"
+#include "Core/GameModes/AccelByteWarsGameMode.h"
+#include "Core/GameStates/AccelByteWarsMainMenuGameState.h"
 #include "Core/UI/InGameMenu/Pause/PauseWidget.h"
 #include "Core/UI/MainMenu/MatchLobby/MatchLobbyWidget.h"
 #include "Core/UI/InGameMenu/GameOver/GameOverWidget.h"
@@ -80,6 +82,19 @@ void UAccelByteWarsOnlineSession::RegisterOnlineDelegates()
 	UGameOverWidget::OnQuitGameDelegate.Add(LeaveSessionDelegate);
 	UMatchLobbyWidget::OnMatchStartedDelegate.Add(FSimpleDelegate::CreateWeakLambda(this, [this]()
 		{
+			const UWorld* World = GetWorld();
+			const AAccelByteWarsGameMode* AuthGameMode = World ? Cast<AAccelByteWarsGameMode>(World->GetAuthGameMode()) : nullptr;
+			const AAccelByteWarsMainMenuGameState* MainMenuGameState = World ? World->GetGameState<AAccelByteWarsMainMenuGameState>() : nullptr;
+			const bool bPersistentServerEnabled =
+				(AuthGameMode != nullptr && AuthGameMode->IsPersistentServerEnabled()) ||
+				(MainMenuGameState != nullptr && MainMenuGameState->bPersistentServer);
+			if (bPersistentServerEnabled)
+			{
+				// Keep session joinability OPEN for persistent flow so backend can allocate a new DS when needed.
+				UE_LOG_ONLINESESSION(Log, TEXT("Skip setting game session joinability to CLOSED on match start because persistent server mode is enabled."));
+				return;
+			}
+
 			UpdateSessionJoinability(NAME_GameSession, EAccelByteV2SessionJoinability::CLOSED);
 		})
 	);
@@ -1256,14 +1271,15 @@ void UAccelByteWarsOnlineSession::OnFindSessionsComplete(bool bSucceeded)
 
 	if (bSucceeded)
 	{
+		// NOTE: Disable filtering owned session, owner can leave session whenever they want and can join after leaving.
 		// Remove owned session from result if exists
-		const FUniqueNetIdPtr LocalUserNetId = GetIdentityInt()->GetUniquePlayerId(LocalUserNumSearching);
+		/*const FUniqueNetIdPtr LocalUserNetId = GetIdentityInt()->GetUniquePlayerId(LocalUserNumSearching);
 		SessionSearch->SearchResults.RemoveAll([this, LocalUserNetId](const FOnlineSessionSearchResult& Element)
 		{
 			return CompareAccelByteUniqueId(
 				FUniqueNetIdRepl(LocalUserNetId),
 				FUniqueNetIdRepl(Element.Session.OwningUserId));
-		});
+		});*/
 
 #pragma region "Region Preferences"
 		// remove session that not in region preferences

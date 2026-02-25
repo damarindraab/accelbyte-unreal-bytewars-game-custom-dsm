@@ -46,6 +46,9 @@ private:
 	void ExecuteDrainLogic();
 	void OnV2SessionEnded(const FName SessionName);
 
+	void OnServerClaimedSession(const FName SessionName);
+	void OnSetSessionReadyComplete();
+
 	TSharedPtr<FAccelByteModelsV2GameSession> GetSessionInfo(const FName SessionName) const;
 
 	bool bServerAlreadyRegister;

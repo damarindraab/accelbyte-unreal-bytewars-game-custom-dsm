@@ -66,6 +66,9 @@ void UMatchLobbyWidget::NativeOnActivated()
 	{
 		Btn_Start->SetVisibility(GetOwningPlayer()->HasAuthority() ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
 	}
+
+	// Persistent sessions should not be manually started from the lobby.
+	Btn_Start->SetIsEnabled(!GameState->bPersistentServer);
 }
 
 void UMatchLobbyWidget::NativeOnDeactivated()
@@ -100,6 +103,11 @@ void UMatchLobbyWidget::ShowLoading()
 // @@@SNIPSTART MatchLobbyWidget.cpp-StartMatch
 void UMatchLobbyWidget::StartMatch() 
 {
+	if (GameState != nullptr && GameState->bPersistentServer)
+	{
+		return;
+	}
+
 	if (AAccelByteWarsPlayerController* PC = Cast<AAccelByteWarsPlayerController>(GetOwningPlayer())) 
 	{
 		PC->TriggerLobbyStart();

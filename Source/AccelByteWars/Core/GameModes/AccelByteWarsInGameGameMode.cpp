@@ -150,11 +150,11 @@ void AAccelByteWarsInGameGameMode::Tick(float DeltaSeconds)
 			{
 				SimulateServerCrashCountdownCounting(DeltaSeconds);
 
-				if (ShouldStartNotEnoughPlayerCountdown())
+				if (!bPersistentServer && ShouldStartNotEnoughPlayerCountdown())
 				{
 					NotEnoughPlayerCountdownCounting(DeltaSeconds);
 				}
-				else
+				else if (!ShouldStartNotEnoughPlayerCountdown())
 				{
 					ABInGameGameState->GameStatus = EGameStatus::GAME_STARTED;
 					SetupShutdownCountdownsValue();
@@ -166,7 +166,7 @@ void AAccelByteWarsInGameGameMode::Tick(float DeltaSeconds)
 			{
 				SimulateServerCrashCountdownCounting(DeltaSeconds);
 
-				if (ShouldStartNotEnoughPlayerCountdown())
+				if (!bPersistentServer && ShouldStartNotEnoughPlayerCountdown())
 				{
 					ABInGameGameState->GameStatus = EGameStatus::AWAITING_PLAYERS_MID_GAME;
 				}
@@ -188,13 +188,21 @@ void AAccelByteWarsInGameGameMode::Tick(float DeltaSeconds)
 			}
 			break;
 		case EGameStatus::GAME_ENDS:
-			if (IsRunningDedicatedServer() && ABInGameGameState->GameSetup.GameEndsShutdownCountdown != INDEX_NONE)
+			if (IsRunningDedicatedServer())
 			{
-				ABInGameGameState->PostGameCountdown -= DeltaSeconds;
-				if (ABInGameGameState->PostGameCountdown <= 0)
+				if (bPersistentServer)
 				{
 					ABInGameGameState->GameStatus = EGameStatus::INVALID;
-					CloseGame("Game finished");
+					GameInstance->GoToMainMenu();
+				}
+				else if (ABInGameGameState->GameSetup.GameEndsShutdownCountdown != INDEX_NONE)
+				{
+					ABInGameGameState->PostGameCountdown -= DeltaSeconds;
+					if (ABInGameGameState->PostGameCountdown <= 0)
+					{
+						ABInGameGameState->GameStatus = EGameStatus::INVALID;
+						CloseGame("Game finished");
+					}
 				}
 			}
 			break;

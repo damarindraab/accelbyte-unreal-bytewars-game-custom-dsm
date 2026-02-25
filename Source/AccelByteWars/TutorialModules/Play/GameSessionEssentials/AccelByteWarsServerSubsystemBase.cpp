@@ -180,6 +180,15 @@ void UAccelByteWarsServerSubsystemBase::CloseGameSession(const FOnUpdateSessionC
 		return;
 	}
 
+	const AAccelByteWarsGameMode* GameMode = Cast<AAccelByteWarsGameMode>(GetWorld()->GetAuthGameMode());
+	if (GameMode != nullptr && GameMode->IsPersistentServerEnabled())
+	{
+		// Keep persistent session joinability OPEN so backend can allocate a new DS when needed.
+		UE_LOG_GAMESESSION(Log, TEXT("Skip closing game session joinability because persistent server mode is enabled."));
+		const FName GameSession = GameSessionOnlineSession->GetPredefinedSessionNameFromType(EAccelByteV2SessionType::GameSession);
+		OnComplete.ExecuteIfBound(GameSession, true);
+		return;
+	}
 	if (OnComplete.IsBound())
 	{
 		GameSessionOnlineSession->GetOnUpdateSessionCompleteDelegates()->Add(OnComplete);

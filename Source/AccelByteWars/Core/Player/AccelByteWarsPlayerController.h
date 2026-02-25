@@ -55,5 +55,16 @@ public:
 protected:
 	UFUNCTION(Server, Reliable)
 	void ServerInstructInstaKillPlayer(const TArray<APlayerState*>& PlayerStates);
-#pragma endregion 
+#pragma endregion
+
+#pragma region "Persistent server admin commands"
+public:
+	// Console command: shuts down the dedicated server (only works when bPersistentServer is true).
+	UFUNCTION(Exec)
+	void ShutdownServer();
+
+protected:
+	UFUNCTION(Server, Reliable)
+	void ServerRequestShutdown();
+#pragma endregion
 };

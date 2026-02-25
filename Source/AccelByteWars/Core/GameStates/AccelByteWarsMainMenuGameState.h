@@ -43,6 +43,10 @@ public:
 	UPROPERTY(BlueprintReadWrite, Replicated)
 	float LobbyCountdown = 30.f;
 
+	// Whether this server is running in persistent (demo) mode — replicated to clients.
+	UPROPERTY(BlueprintReadOnly, Replicated)
+	bool bPersistentServer = false;
+
 private:
 	// Lobby countdown before starting the game.
 	UPROPERTY(Replicated)

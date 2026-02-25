@@ -5,6 +5,7 @@
 #include "Core/Player/AccelByteWarsPlayerController.h"
 
 #include "AccelByteWarsPlayerState.h"
+#include "Core/GameModes/AccelByteWarsGameMode.h"
 #include "Core/GameModes/AccelByteWarsInGameGameMode.h"
 #include "Core/GameStates/AccelByteWarsMainMenuGameState.h"
 #include "Core/System/AccelByteWarsGameInstance.h"
@@ -119,4 +120,20 @@ void AAccelByteWarsPlayerController::ServerInstructInstaKillPlayer_Implementatio
 	}
 
 	InGameGameMode->InstaKillPlayers(PlayerStates);
+}
+
+void AAccelByteWarsPlayerController::ShutdownServer()
+{
+	ServerRequestShutdown();
+}
+
+void AAccelByteWarsPlayerController::ServerRequestShutdown_Implementation()
+{
+	AAccelByteWarsGameMode* GameMode = GetWorld()->GetAuthGameMode<AAccelByteWarsGameMode>();
+	if (!GameMode)
+	{
+		return;
+	}
+
+	GameMode->CloseGame(TEXT("Server shutdown requested by client"));
 }

@@ -16,6 +16,7 @@ void AAccelByteWarsMainMenuGameState::GetLifetimeReplicatedProps(TArray<FLifetim
 	DOREPLIFETIME(ThisClass, LobbyStatus);
 	DOREPLIFETIME(ThisClass, LobbyCountdown);
 	DOREPLIFETIME(ThisClass, LobbyShutdownCountdown);
+	DOREPLIFETIME(ThisClass, bPersistentServer);
 }
 
 float AAccelByteWarsMainMenuGameState::GetLobbyShutdownCountdown() const

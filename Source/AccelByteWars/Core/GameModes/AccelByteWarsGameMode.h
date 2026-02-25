@@ -74,6 +74,12 @@ public:
 	/** @brief Set the flag to allow immediate shutdown when the last player logs out */
 	void SetImmediatelyShutdownWhenEmpty(const bool bAllow) const;
 
+	/** @brief Returns true when this server is configured as persistent. */
+	bool IsPersistentServerEnabled() const
+	{
+		return bPersistentServer;
+	}
+
 	inline static FOnPlayerPostLogin OnPlayerPostLoginDelegates;
 	inline static FOnInitializeListenServer OnInitializeListenServerDelegates;
 	inline static TMulticastDelegate<void(bool /*bSucceeded*/)> OnRegisterServerCompleteDelegates;
@@ -95,6 +101,9 @@ protected:
 	UPROPERTY(EditDefaultsOnly)
 	bool bIsGameplayLevel = false;
 
+	UPROPERTY(Config)
+	bool bPersistentServer = true;
+
 	UPROPERTY(EditDefaultsOnly)
 	bool bShouldRemovePlayerOnLogoutImmediately = false;
 
@@ -107,6 +116,7 @@ protected:
 	// Countdown functionalities to simulate server crash.
 	void SetupSimulateServerCrashCountdownValue(const FString& SimulateServerCrashArg);
 	void SimulateServerCrashCountdownCounting(const float& DeltaSeconds) const;
+	void ResolvePersistentServerSettingFromLaunchArgs();
 
 	UPROPERTY()
 	UAccelByteWarsGameInstance* GameInstance = nullptr;

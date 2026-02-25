@@ -28,6 +28,7 @@ AAccelByteWarsGameMode::AAccelByteWarsGameMode()
 void AAccelByteWarsGameMode::InitGameState()
 {
 	Super::InitGameState();
+	ResolvePersistentServerSettingFromLaunchArgs();
 
 	GameInstance = Cast<UAccelByteWarsGameInstance>(GetGameInstance());
 	ABGameState = GetGameState<AAccelByteWarsGameState>();
@@ -41,6 +42,51 @@ void AAccelByteWarsGameMode::InitGameState()
 	{
 		GAMEMODE_LOG(Warning, TEXT("Game State is not (derived from) AAccelByteWarsGameStateBase"));
 		return;
+	}
+}
+
+void AAccelByteWarsGameMode::ResolvePersistentServerSettingFromLaunchArgs()
+{
+	bool bResolvedFromCommandLine = false;
+	bool bResolvedValue = bPersistentServer;
+
+	FString PersistentServerArgValue;
+	if (FParse::Value(FCommandLine::Get(), TEXT("-bPersistentServer="), PersistentServerArgValue)
+		|| FParse::Value(FCommandLine::Get(), TEXT("-PersistentServer="), PersistentServerArgValue))
+	{
+		bResolvedFromCommandLine = true;
+		bResolvedValue = PersistentServerArgValue.Equals(TEXT("true"), ESearchCase::IgnoreCase)
+			|| PersistentServerArgValue.Equals(TEXT("1"));
+	}
+	else if (FParse::Param(FCommandLine::Get(), TEXT("bPersistentServer"))
+		|| FParse::Param(FCommandLine::Get(), TEXT("PersistentServer")))
+	{
+		bResolvedFromCommandLine = true;
+		bResolvedValue = true;
+	}
+	else if (FParse::Param(FCommandLine::Get(), TEXT("NoPersistentServer")))
+	{
+		bResolvedFromCommandLine = true;
+		bResolvedValue = false;
+	}
+
+	if (bResolvedFromCommandLine)
+	{
+		bPersistentServer = bResolvedValue;
+		GAMEMODE_LOG(Log, TEXT("bPersistentServer set from command line: %s"), *FString(bPersistentServer ? TEXT("TRUE") : TEXT("FALSE")));
+		return;
+	}
+
+	constexpr const TCHAR* ConfigSection = TEXT("/Script/AccelByteWars.AccelByteWarsGameMode");
+	bool bConfigPersistentServer = false;
+	if (GConfig->GetBool(ConfigSection, TEXT("bPersistentServer"), bConfigPersistentServer, GEngineIni))
+	{
+		bPersistentServer = bConfigPersistentServer;
+		GAMEMODE_LOG(Log, TEXT("bPersistentServer loaded from config: %s"), *FString(bPersistentServer ? TEXT("TRUE") : TEXT("FALSE")));
+	}
+	else
+	{
+		GAMEMODE_LOG(Log, TEXT("bPersistentServer using existing default value: %s"), *FString(bPersistentServer ? TEXT("TRUE") : TEXT("FALSE")));
 	}
 }
 

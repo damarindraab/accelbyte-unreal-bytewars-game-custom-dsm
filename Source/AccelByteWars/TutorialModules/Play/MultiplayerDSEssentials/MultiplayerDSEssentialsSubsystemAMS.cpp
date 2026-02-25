@@ -8,6 +8,10 @@
 #include "MultiplayerDSEssentialsLog.h"
 #include "MultiplayerDSEssentialsModels.h"
 #include "OnlineSubsystemUtils.h"
+#include "OnlineSubsystemAccelByte.h"
+#include "Core/AccelByteInstance.h"
+#include "Core/AccelByteServerApiClient.h"
+#include "GameServerApi/AccelByteServerSessionApi.h"
 #include "Core/System/AccelByteWarsGameSession.h"
 #include "Core/GameModes/AccelByteWarsGameMode.h"
 
@@ -31,6 +35,7 @@ void UMultiplayerDSEssentialsSubsystemAMS::Initialize(FSubsystemCollectionBase& 
 	
 	ABSessionInt->OnAMSDrainReceivedDelegates.AddUObject(this, &ThisClass::OnAMSDrainReceived);
 	ABSessionInt->OnV2SessionEndedDelegates.AddUObject(this, &ThisClass::OnV2SessionEnded);
+	ABSessionInt->OnServerReceivedSessionDelegates.AddUObject(this, &ThisClass::OnServerClaimedSession);
 }
 // @@@SNIPEND
 
@@ -49,6 +54,7 @@ void UMultiplayerDSEssentialsSubsystemAMS::Deinitialize()
 
 	ABSessionInt->OnAMSDrainReceivedDelegates.RemoveAll(this);
 	ABSessionInt->OnV2SessionEndedDelegates.RemoveAll(this);
+	ABSessionInt->OnServerReceivedSessionDelegates.RemoveAll(this);
 }
 // @@@SNIPEND
 
@@ -136,6 +142,7 @@ void UMultiplayerDSEssentialsSubsystemAMS::OnUnregisterServerComplete(const bool
 // @@@SNIPSTART MultiplayerDSEssentialsSubsystemAMS.cpp-SendServerReady
 void UMultiplayerDSEssentialsSubsystemAMS::SendServerReady(const FName SessionName)
 {
+	UE_LOG_MultiplayerDSEssentials(Warning, TEXT("Send Server REady"));
 	if (!ABSessionInt)
 	{
 		UE_LOG_MultiplayerDSEssentials(Warning, TEXT("Session interface is null"));
@@ -222,6 +229,62 @@ void UMultiplayerDSEssentialsSubsystemAMS::OnV2SessionEnded(const FName SessionN
 	}
 }
 // @@@SNIPEND
+
+void UMultiplayerDSEssentialsSubsystemAMS::OnServerClaimedSession(const FName SessionName)
+{
+	UE_LOG_MultiplayerDSEssentials(Log, TEXT("Server claimed for session: %s; Setting session ready via Session API"), *SessionName.ToString())
+
+	if (!IsRunningDedicatedServer())
+	{
+		UE_LOG_MultiplayerDSEssentials(Warning, TEXT("The game instance is not a dedicated server"));
+		return;
+	}
+
+	// Get the session ID from the named session.
+	const FNamedOnlineSession* GameSession = ABSessionInt->GetNamedSession(SessionName);
+	if (!GameSession)
+	{
+		UE_LOG_MultiplayerDSEssentials(Warning, TEXT("Named session not found for: %s"), *SessionName.ToString());
+		return;
+	}
+
+	const TSharedPtr<FOnlineSessionInfoAccelByteV2> SessionInfo = StaticCastSharedPtr<FOnlineSessionInfoAccelByteV2>(GameSession->SessionInfo);
+	const FString GameSessionId = SessionInfo.IsValid() ? SessionInfo->GetSessionId().ToString() : TEXT("");
+	if (GameSessionId.IsEmpty())
+	{
+		UE_LOG_MultiplayerDSEssentials(Warning, TEXT("Session ID is empty; cannot set session ready"));
+		return;
+	}
+
+	// Access the raw SDK server session API directly.
+	const FOnlineSubsystemAccelByte* ABSubsystem = static_cast<FOnlineSubsystemAccelByte*>(Online::GetSubsystem(GetWorld()));
+	if (!ABSubsystem)
+	{
+		UE_LOG_MultiplayerDSEssentials(Warning, TEXT("AccelByte online subsystem is null"));
+		return;
+	}
+
+	const AccelByte::FServerApiClientPtr ServerApiClient = ABSubsystem->GetAccelByteInstance().Pin()->GetServerApiClient();
+	if (!ServerApiClient.IsValid())
+	{
+		UE_LOG_MultiplayerDSEssentials(Warning, TEXT("Server API client is null"));
+		return;
+	}
+
+	ServerApiClient->ServerSession.SendDSSessionReady(
+		GameSessionId,
+		true,
+		FVoidHandler::CreateUObject(this, &ThisClass::OnSetSessionReadyComplete),
+		FErrorHandler::CreateLambda([](int32 ErrorCode, const FString& ErrorMessage)
+		{
+			UE_LOG_MultiplayerDSEssentials(Warning, TEXT("Set session ready failed. Code: %d, Message: %s"), ErrorCode, *ErrorMessage);
+		}));
+}
+
+void UMultiplayerDSEssentialsSubsystemAMS::OnSetSessionReadyComplete()
+{
+	UE_LOG_MultiplayerDSEssentials(Log, TEXT("Set session ready complete, succeeded: TRUE"))
+}
 
 TSharedPtr<FAccelByteModelsV2GameSession> UMultiplayerDSEssentialsSubsystemAMS::GetSessionInfo(const FName SessionName) const
 {
