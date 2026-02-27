@@ -7,21 +7,36 @@
 
 bool UMultiplayerDSEssentialsSubsystemBase::ShouldCreateSubsystem(UObject* Outer) const
 {
-#pragma region "Check if using AMS or not"
-	bool bUseAMS = true; // default is true
+	const bool bSuperShouldCreate = Super::ShouldCreateSubsystem(Outer);
 
-	// Check launch param. Prioritize launch param.
+	constexpr const TCHAR* ConfigSection = TEXT("/ByteWars/TutorialModule.DSEssentials");
+	constexpr const TCHAR* ConfigKeyMode = TEXT("ServerSubsystemMode");
+	const FString CurrentMode = GetServerSubsystemMode();
+
+	FString RequestedMode;
+	if (FParse::Value(FCommandLine::Get(), TEXT("-ServerSubsystemMode="), RequestedMode)
+		|| GConfig->GetString(ConfigSection, ConfigKeyMode, RequestedMode, GEngineIni))
+	{
+		// Explicit mode selection should be able to force this DS subsystem even if
+		// TutorialModule asset active-state is currently disabled.
+		return !CurrentMode.IsEmpty() && RequestedMode.Equals(CurrentMode, ESearchCase::IgnoreCase);
+	}
+
+	if (!bSuperShouldCreate)
+	{
+		return false;
+	}
+
+	bool bUseAMS = true;
 	FString UseAMSString;
 	if (FParse::Value(FCommandLine::Get(), TEXT("-bServerUseAMS="), UseAMSString))
 	{
-		bUseAMS = !UseAMSString.Equals("false", ESearchCase::Type::IgnoreCase);
+		bUseAMS = !UseAMSString.Equals(TEXT("false"), ESearchCase::IgnoreCase);
 	}
-	// check DefaultEngine.ini next
 	else
 	{
-		GConfig->GetBool(TEXT("/ByteWars/TutorialModule.DSEssentials"), TEXT("bServerUseAMS"), bUseAMS, GEngineIni);
+		GConfig->GetBool(ConfigSection, TEXT("bServerUseAMS"), bUseAMS, GEngineIni);
 	}
-#pragma endregion
 
-	return Super::ShouldCreateSubsystem(Outer) ? IsAMSServer() == bUseAMS : false;
+	return IsAMSServer() == bUseAMS;
 }

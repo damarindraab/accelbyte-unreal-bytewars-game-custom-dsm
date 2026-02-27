@@ -13,6 +13,7 @@
 #include "Core/AccelByteServerApiClient.h"
 #include "GameServerApi/AccelByteServerSessionApi.h"
 #include "Core/System/AccelByteWarsGameSession.h"
+
 #include "Core/GameModes/AccelByteWarsGameMode.h"
 
 // @@@SNIPSTART MultiplayerDSEssentialsSubsystemAMS.cpp-Initialize
@@ -35,7 +36,7 @@ void UMultiplayerDSEssentialsSubsystemAMS::Initialize(FSubsystemCollectionBase& 
 	
 	ABSessionInt->OnAMSDrainReceivedDelegates.AddUObject(this, &ThisClass::OnAMSDrainReceived);
 	ABSessionInt->OnV2SessionEndedDelegates.AddUObject(this, &ThisClass::OnV2SessionEnded);
-	ABSessionInt->OnServerReceivedSessionDelegates.AddUObject(this, &ThisClass::OnServerClaimedSession);
+	ABSessionInt->OnServerReceivedSessionDelegates.AddUObject(this, &ThisClass::OnServerClaimedNotification);
 }
 // @@@SNIPEND
 
@@ -230,17 +231,10 @@ void UMultiplayerDSEssentialsSubsystemAMS::OnV2SessionEnded(const FName SessionN
 }
 // @@@SNIPEND
 
-void UMultiplayerDSEssentialsSubsystemAMS::OnServerClaimedSession(const FName SessionName)
+void UMultiplayerDSEssentialsSubsystemAMS::OnServerClaimedNotification(const FName SessionName)
 {
 	UE_LOG_MultiplayerDSEssentials(Log, TEXT("Server claimed for session: %s; Setting session ready via Session API"), *SessionName.ToString())
 
-	if (!IsRunningDedicatedServer())
-	{
-		UE_LOG_MultiplayerDSEssentials(Warning, TEXT("The game instance is not a dedicated server"));
-		return;
-	}
-
-	// Get the session ID from the named session.
 	const FNamedOnlineSession* GameSession = ABSessionInt->GetNamedSession(SessionName);
 	if (!GameSession)
 	{
@@ -256,7 +250,6 @@ void UMultiplayerDSEssentialsSubsystemAMS::OnServerClaimedSession(const FName Se
 		return;
 	}
 
-	// Access the raw SDK server session API directly.
 	const FOnlineSubsystemAccelByte* ABSubsystem = static_cast<FOnlineSubsystemAccelByte*>(Online::GetSubsystem(GetWorld()));
 	if (!ABSubsystem)
 	{

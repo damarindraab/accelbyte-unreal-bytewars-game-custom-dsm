@@ -17,5 +17,6 @@ public:
 	virtual bool ShouldCreateSubsystem(UObject* Outer) const override;
 
 protected:
+	virtual FString GetServerSubsystemMode() const { return TEXT(""); }
 	virtual bool IsAMSServer() const { return false; }
 };

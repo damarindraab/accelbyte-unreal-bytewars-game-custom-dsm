@@ -19,6 +19,7 @@ public:
 	virtual void Deinitialize() override;
 
 protected:
+	virtual FString GetServerSubsystemMode() const override { return TEXT("AMS"); }
 	virtual bool IsAMSServer() const override { return true; }
 
 // @@@SNIPSTART MultiplayerDSEssentialsSubsystemAMS.h-private
@@ -46,7 +47,7 @@ private:
 	void ExecuteDrainLogic();
 	void OnV2SessionEnded(const FName SessionName);
 
-	void OnServerClaimedSession(const FName SessionName);
+	void OnServerClaimedNotification(const FName SessionName);
 	void OnSetSessionReadyComplete();
 
 	TSharedPtr<FAccelByteModelsV2GameSession> GetSessionInfo(const FName SessionName) const;

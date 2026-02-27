@@ -19,6 +19,7 @@ public:
 	virtual void Deinitialize() override;
 
 protected:
+	virtual FString GetServerSubsystemMode() const override { return TEXT("OSS"); }
 	virtual bool IsAMSServer() const override { return false; }
 
 private:

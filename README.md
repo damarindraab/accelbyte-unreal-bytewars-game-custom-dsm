@@ -1,106 +1,103 @@
-# Byte Wars - Unreal Engine
+# Byte Wars - Custom DS Provider Demonstration
 
-## Overview
+This repository now includes a dedicated-server provider demonstration that shows how to switch between:
 
-Byte Wars is the official tutorial game for AccelByte Gaming Services (AGS). It is intended to act as a sample project that can be used as a reference on the best practices to integrate our services into your game. We created Byte Wars from scratch as a fully functional offline game. This offline game was then brought online with the power of AccelByte’s platform by adding different services from each of our service areas like access, play and engagement. Every tutorial module walks you through a step by step guide to add a specific feature to Byte Wars which you can then translate into your own game.
+1. `AMS` mode (OSS-driven)
+2. `Custom` mode (custom DS provider flow example)
 
-## Prerequisites
+The old project README is preserved at `README_BW.md`.
 
-* Use **Unreal Engine** version 5.7 source build from [Unreal Engine on Github](https://www.unrealengine.com/en-US/ue-on-github).
+## Purpose
 
-## Branches
+This change is meant to help developers understand how to integrate a DS provider other than AMS, while still using AMS endpoints as the concrete example implementation.
 
-Byte Wars published the source code in two branches:
-* **main branch** is the vanila version game source code without any submodule and will in use for [Tutorial Module: Initial Setup](https://docs.accelbyte.io/gaming-services/tutorials/byte-wars/unreal-engine/learning-modules/general/module-initial-setup/).
-* **tutorialmodules branch** is the branch that has the AccelByte's Plugins and all the Byte Wars tutorial modules with feature flag. 
+## Main Classes
 
-## Clone Byte Wars
+- `UMultiplayerDSEssentialsSubsystemAMS`
+- `UMultiplayerDSEssentialsSubsystemCustom`
+- `UMultiplayerDSEssentialsSubsystemBase`
 
-### Main Branch
+Key source path:
 
-Run the following git command to clone the `main` branch.
-```batch
-git clone git@github.com:AccelByte/accelbyte-unreal-bytewars-game.git
-```
-### Tutorial Modules Branch
+- `Source/AccelByteWars/TutorialModules/Play/MultiplayerDSEssentials/`
 
-The `tutorialmodules` branch has several plugins set as submodules:
-* [AccelByte Unreal Online Subsystem](https://github.com/AccelByte/accelbyte-unreal-oss) under `Plugins/AccelByte/OnlineSubsystemAccelByte`.
-* [AccelByte Unreal SDK](https://github.com/AccelByte/accelbyte-unreal-sdk-plugin) under `Plugins/AccelByte/AccelByteUe4Sdk`.
-* [AccelByte Network Utilities](https://github.com/AccelByte/accelbyte-unreal-network-utilities) under `Plugins/AccelByte/AccelByteNetworkUtilities`.
+## Mode Selection
 
-To clone the repository and checkout the submodule at the same time, run the following command:
+The DS subsystem mode can be selected in two ways.
 
-```batch
-    git clone --branch <branch-name> --recursive git@github.com:AccelByte/accelbyte-unreal-bytewars-game.git
+### 1. Explicit mode (recommended)
+
+Use command line:
+
+```bash
+-ServerSubsystemMode=AMS
 ```
 
-## Compile Byte Wars
+or
 
-1. Right click on AccelByteWars.uproject, select unreal engine version..  then choose unreal engine version 5.7 that you already installed.
-2. Open AccelByteWars.sln generated from step number 1, using your prefered IDE.
-3. Compile the game project using Development Editor - Win64.
-
-## Run Byte Wars Offline (Main Branch)
-
-### Game Client
-
-#### Run via PIE
-
-1. Open unreal editor by double clicking on AccelByteWars.uproject or run unreal editor via IDE (Development Editor - Win64).
-2. Click on PIE button to run the game.
-
-#### Run via Packaged Game Client
-
-1. Open unreal editor.
-2. Package game sever platform Windows, Development config, AccelByteWars as the target.
-3. On build complete, then run the package game client.
-
-
-### Game Server
-
-#### Run via Packaged Game Server
-
-1. Open unreal editor.
-2. Package game sever platform Windows, Development config, AccelByteWarsServer as the target.
-3. On build complete, then run the package game server using the following command.
-   ```batch
-    AccelByteWarsServer.exe -server -log
-   ```
-
-### Connect Game Client to Game Server Locally
-
-1. Run both game client and game server.
-2. On game client, make sure it's in main menu, open command prompt using ` (tilde key on keyboard)
-3. Then run the following command to connect to game server.
-   ```batch
-   open 127.0.0.1:7777/Game/ByteWars/Maps/MainMenu/MainMenu
-   ```
-
-## Run Byte Wars Online (Tutorial Modules Branch)
-
-Follow along Byte Wars [Learning Paths](https://docs.accelbyte.io/gaming-services/tutorials/byte-wars/unreal-engine/learning-paths/). We suggest you to start with the [Login with Device ID and Single Platform Authentication](https://docs.accelbyte.io/gaming-services/tutorials/byte-wars/unreal-engine/learning-paths/authentication/unreal-path-login-device-id-and-single-platform-auth/) if you're unsure where to start.
-
-### Build and Run Steam or EOS
-
-Steam and EOS config are separated in different `.Target.cs` and `DefaultEngine.ini`.
-
-To target the platform when running from the Editor, use the launch parameter below. It switches the `DefaultEngine.ini` based on the platform.
-
-```batch
-// Switch Engine.ini to Steam
--customconfig=Steam
-
-// Switch Engine.ini to EOS
--customconfig=EOS
+```bash
+-ServerSubsystemMode=Custom
 ```
 
-To target the platform when packaging the game, use the launch parameter below. It switches the `Target.cs` and `DefaultEngine.ini` based on the platform.
+This is the highest-priority selector and forces one mode to be active.
 
-```batch
-// Retarget to Steam when packaging
--target=AccelByteWarsSteam
+### 2. Legacy boolean selector
 
-// Retarget to EOS when packaging
--target=AccelByteWarsEOS
+If `-ServerSubsystemMode` is not provided, fallback uses `bServerUseAMS` from command line or config:
+
+- `-bServerUseAMS=true` -> AMS mode
+- `-bServerUseAMS=false` -> Custom mode
+
+Config section:
+
+```ini
+[/ByteWars/TutorialModule.DSEssentials]
+bServerUseAMS=true
 ```
+
+## Running the Dedicated Server
+
+### Custom mode (DS provider example)
+
+```bash
+AccelByteWarsServer.exe -server -log -ServerSubsystemMode=Custom -dsid=<YOUR_DSID> -watchdog_url=ws://<WATCHDOG_HOST>:<PORT>/watchdog
+```
+
+### AMS mode (OSS wrapper)
+
+```bash
+AccelByteWarsServer.exe -server -log -ServerSubsystemMode=AMS -dsid=<YOUR_DSID> -watchdog_url=ws://<WATCHDOG_HOST>:<PORT>/watchdog
+```
+
+## What Custom Mode Demonstrates
+
+Custom mode separates AMS and DSHub operations (see pragma regions in `MultiplayerDSEssentialsSubsystemCustom`).
+
+AMS-side example responsibilities:
+
+- connect to watchdog websocket
+- send ready message
+- keep watchdog ping alive
+- handle drain signal timer
+
+DSHub/session-side example responsibilities:
+
+- connect/disconnect DSHub
+- receive server claimed/session ended notifications
+- retrieve claimed session details
+- send DS session ready through Session API
+- bootstrap claimed session into OSS session flow for compatibility with existing server/session auth modules
+
+## Extension Points for Other Providers
+
+For a non-AMS provider, developers typically replace logic in:
+
+- `SendServerReady`
+- `StartWatchdogPing` / `TickWatchdogPing`
+- `ConnectToDSHub` and notification handlers
+- `OnServerClaimedNotification` and claimed-session follow-up
+
+## Notes
+
+- This README is only for the DS provider demonstration changes.
+- For full project setup/build/run guidance, refer to `README_BW.md`.
